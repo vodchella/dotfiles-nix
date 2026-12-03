@@ -22,6 +22,12 @@ interval=10
 [wireguard]
 interval=5
 
+[alseco]
+command=~/.config/i3blocks/scripts/ipsec
+instance=alseco
+interval=5
+markup=pango
+
 [volume]
 interval=5
 signal=10

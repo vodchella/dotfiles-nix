@@ -1,0 +1,13 @@
+#!/bin/sh
+
+active='#8ec07c'
+inactive='#928374'
+connection=${BLOCK_INSTANCE:-alseco}
+
+if /usr/bin/sudo -n /usr/sbin/swanctl --list-sas --ike "$connection" 2>/dev/null | grep -q 'INSTALLED'; then
+    color="$active"
+else
+    color="$inactive"
+fi
+
+printf '<span foreground="%s">󰖂</span> <span foreground="%s">%s</span>\n' "$color" "$color" "$connection"

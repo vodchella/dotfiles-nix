@@ -19,8 +19,8 @@ interval=10
 [battery]
 interval=10
 
-[wireguard]
-interval=5
+# [wireguard]
+# interval=5
 
 [alseco]
 command=~/.config/i3blocks/scripts/ipsec

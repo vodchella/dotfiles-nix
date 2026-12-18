@@ -5,6 +5,14 @@
     source = ./run-posting;
   };
 
+  home.file.".local/bin/gb" = {
+    source = ./gb;
+  };
+
+  home.file.".local/bin/zip-current" = {
+    source = ./zip-current;
+  };
+
   home.file.".local/bin/i3-session" = {
     source = ./i3-session;
   };

@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+branch=$(
+    git branch --sort=-committerdate \
+        --format='%(HEAD) %(refname:short)' |
+        grep -v '^\*' |
+        sed 's/^  //' |
+        fzf --prompt='Branch > ' \
+            --preview='
+                git config --get branch.{}.description || echo "No description"
+                echo
+                git log --oneline --graph --color=always {} -20
+            '
+)
+
+if [[ -n "$branch" ]]; then
+    git switch "$branch"
+fi

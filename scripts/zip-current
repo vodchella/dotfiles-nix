@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -e
+
+DIR_NAME="$(basename "$PWD")"
+ZIP_FILE="${DIR_NAME}.zip"
+
+zip -r "$ZIP_FILE" . -x "./$ZIP_FILE"

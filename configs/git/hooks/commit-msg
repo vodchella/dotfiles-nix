@@ -41,6 +41,31 @@ def get_current_branch():
     return result.stdout.strip()
 
 
+def has_commit_message(message):
+    # Ignore the verbose diff below Git's scissors separator.
+    lines = []
+
+    for line in message.splitlines(keepends=True):
+        if line.rstrip().endswith(" ------------------------ >8 ------------------------"):
+            break
+        lines.append(line)
+
+    # Let Git remove blank lines, whitespace and configured comment markers.
+    result = subprocess.run(
+        ["git", "stripspace", "--strip-comments"],
+        input="".join(lines),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+    # Sign-off trailers alone are not a commit message either.
+    return any(
+        line.strip() and not line.startswith("Signed-off-by:")
+        for line in result.stdout.splitlines()
+    )
+
+
 def main():
     if len(sys.argv) < 2:
         print("Error: commit message file path was not provided.")
@@ -48,6 +73,15 @@ def main():
 
     message_file = Path(sys.argv[1])
     message = message_file.read_text(encoding="utf-8")
+
+    # Do not turn an empty or comment-only message into a valid commit.
+    try:
+        if not has_commit_message(message):
+            print("Aborting commit: empty commit message.", file=sys.stderr)
+            sys.exit(1)
+    except subprocess.CalledProcessError:
+        print("Error: failed to check the commit message.", file=sys.stderr)
+        sys.exit(1)
 
     # Skip standard Git-generated commit messages
     if is_git_generated_message(message):

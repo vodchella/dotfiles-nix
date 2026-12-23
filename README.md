@@ -11,6 +11,13 @@ Installation
 * Set up environment variables if needed in the `~/.config/fish/conf.d/00-env.fish`:
   - `set -gx RUN_TMUX_ON_FISH_STARTUP 1` -- to run `Tmux` on `Fish` startup
 
+Configuration layout
+-------------
+* `configs/home/` mirrors the home directory. Its contents are managed automatically by Home Manager; directories are linked recursively.
+* Add new user configuration files under their intended paths (for example, `configs/home/.config/btop/btop.conf`).
+* `configs/home/.config/picom.conf` links to `regolith3/picom/config` so both Picom configurations share one source.
+* Other files under `configs/` are not deployed by `configs/all.nix`. They may be used by other modules or installed manually.
+
 Resources
 -------------
 * https://www.nixhub.io

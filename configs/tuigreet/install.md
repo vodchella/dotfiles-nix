@@ -23,7 +23,7 @@ _greeter ALL=(root) NOPASSWD: /usr/bin/reboot
 sudo mkdir /etc/tuigreet
 sudo cp config.toml /etc/tuigreet/config.toml
 sudo cp ../greetd/config.toml /etc/greetd/config.toml
-sudo cp ../i3/i3.desktop /usr/share/xsessions/i3.desktop
+sudo cp ../home/.config/i3/i3.desktop /usr/share/xsessions/i3.desktop
 ```
 
 If `elogind is already running` errors appear on the login screen, run:

@@ -3,10 +3,7 @@ let
   configDir = builtins.toString ./.;
 in
 {
-  _module.args.configDir = configDir;
-
   imports = [
-    ./aliases.nix
     ./files.nix
     ./fonts.nix
     ./configs/all.nix
@@ -19,6 +16,9 @@ in
   home.stateVersion = "24.11";
 
   home.sessionVariables = {
+    DOTFILES_CONFIG_DIR = configDir;
+    FZF_DEFAULT_OPTS_FILE = "${config.home.homeDirectory}/.config/fzf/fzfrc";
+    TMUX_TMPDIR = ''''${XDG_RUNTIME_DIR:-"/run/user/$(id -u)"}'';
     TZ = "Asia/Almaty";
     EDITOR = "nvim";
     PAGER = "nvimpager";

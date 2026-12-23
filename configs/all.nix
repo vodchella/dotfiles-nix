@@ -35,6 +35,11 @@
     recursive = true;
   };
 
+  home.file.".config/dunst" = {
+    source = ./dunst;
+    recursive = true;
+  };
+
   home.file.".config/i3" = {
     source = ./i3;
     recursive = true;

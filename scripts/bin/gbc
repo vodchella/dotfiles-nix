@@ -2,6 +2,8 @@
 
 set -euo pipefail
 
+source "$(dirname -- "${BASH_SOURCE[0]}")/lib/git-task-status.sh"
+
 if (( $# != 1 )) || [[ -z "$1" ]]; then
     echo 'Использование: gbc <название ветки>' >&2
     exit 1
@@ -22,6 +24,18 @@ fi
 
 if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
     echo 'Есть незакоммиченные изменения. Сначала закоммитьте их или уберите в stash.' >&2
+    exit 1
+fi
+
+# Resolve task-wide status before creating a new branch or touching origin.
+while IFS= read -r -d '' repo; do
+    task_status_add "$branch" "$(task_repo_status "$repo" "$branch")"
+done < <(task_matching_repos "$branch")
+
+status=$(task_status_get "$branch")
+
+if [[ "$status" == conflict ]]; then
+    printf 'Статусы задачи "%s" различаются. Сначала разрешите конфликт через gbs %s.\n' "$branch" "$branch" >&2
     exit 1
 fi
 
@@ -75,6 +89,8 @@ if [[ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]]; then
 fi
 
 git switch -c "$branch"
+git config --local --replace-all "branch.$branch.taskstatus" "$status"
+printf 'Статус задачи: %s\n' "$status"
 
 description=''
 

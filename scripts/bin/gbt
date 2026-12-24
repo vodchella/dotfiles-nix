@@ -2,20 +2,40 @@
 
 set -euo pipefail
 
+source "$(dirname -- "${BASH_SOURCE[0]}")/lib/git-task-status.sh"
+
 root="$HOME/projects"
 print0=false
 select_task=false
 
-if [[ "${1:-}" == --print0 ]]; then
-    print0=true
-    shift
-elif [[ "${1:-}" == --select-task ]]; then
-    select_task=true
-    shift
-fi
+status_filter=''
 
-if (( $# )); then
-    echo 'Использование: gbt [--print0 | --select-task]' >&2
+usage() {
+    echo 'Использование: gbt [--print0 | --select-task] [--status <статус>]' >&2
+}
+
+while (( $# )); do
+    case "$1" in
+        --print0) print0=true; shift ;;
+        --select-task) select_task=true; shift ;;
+        --status)
+            if (( $# < 2 )); then
+                usage
+                exit 2
+            fi
+            status_filter=$2
+            shift 2
+            if [[ "$status_filter" != conflict ]] && ! task_status_valid "$status_filter"; then
+                printf 'Неизвестный статус: %s\n' "$status_filter" >&2
+                exit 2
+            fi
+            ;;
+        *) usage; exit 2 ;;
+    esac
+done
+
+if [[ "$print0" == true && "$select_task" == true ]]; then
+    usage
     exit 2
 fi
 
@@ -38,6 +58,7 @@ declare -a branches=()
 declare -a descriptions=()
 declare -a repos=()
 declare -A repo_descriptions=()
+declare -A repo_statuses=()
 
 # Make descriptions and project names safe for the one-line fzf presentation.
 single_line() {
@@ -65,8 +86,9 @@ while IFS= read -r -d '' gitdir; do
     repos+=("$repo")
     label=$(single_line "${repo#"$root"/}")
 
-    # Read all descriptions with one Git call per repository.
+    # Read descriptions and task statuses with one Git call per repository.
     repo_descriptions=()
+    repo_statuses=()
 
     while IFS= read -r -d '' entry; do
         if [[ "$entry" != *$'\n'* ]]; then
@@ -75,21 +97,30 @@ while IFS= read -r -d '' gitdir; do
 
         key=${entry%%$'\n'*}
         name=${key#branch.}
-        name=${name%.description}
-        if [[ -n "$name" ]]; then
-            repo_descriptions["$name"]=${entry#*$'\n'}
-        fi
-    done < <(git -C "$repo" config --null --get-regexp '^branch\..*\.description$')
+        value=${entry#*$'\n'}
 
-    while IFS= read -r branch; do
-        case "$branch" in
-            master|tst|dev) continue ;;
-            main|HEAD)
-                if [[ "$select_task" == true ]]; then
-                    continue
+        case "$key" in
+            *.description)
+                name=${name%.description}
+                if [[ -n "$name" ]]; then
+                    repo_descriptions["$name"]=$value
+                fi
+                ;;
+            *.taskstatus)
+                name=${name%.taskstatus}
+                if [[ -n "$name" ]]; then
+                    repo_statuses["$name"]=$value
                 fi
                 ;;
         esac
+    done < <(git -C "$repo" config --local --null --get-regexp '^branch\..*\.(description|taskstatus)$')
+
+    while IFS= read -r branch; do
+        if task_is_protected "$branch"; then
+            continue
+        fi
+
+        task_status_add "$branch" "${repo_statuses[$branch]-}"
 
         id=${task_ids[$branch]-}
 
@@ -101,6 +132,13 @@ while IFS= read -r -d '' gitdir; do
         fi
 
         printf '%s\t%s\n' "$repo_id" "$label" >> "$cache/projects-$id"
+        local_status=${repo_statuses[$branch]-}
+        if [[ -z "$local_status" ]]; then
+            local_status='<не задан>'
+        elif ! task_status_valid "$local_status"; then
+            local_status='<недопустимый статус>'
+        fi
+        printf '%s\t%s\n' "$label" "$local_status" >> "$cache/statuses-$id"
 
         if [[ -z "${descriptions[id]}" ]]; then
             descriptions[id]=$(single_line "${repo_descriptions[$branch]-}")
@@ -114,14 +152,26 @@ if (( ${#branches[@]} == 0 )); then
 fi
 
 for id in "${!branches[@]}"; do
-    printf '%s\t%-30s %s\n' "$id" "${branches[id]}" "${descriptions[id]}"
-done | LC_ALL=C sort -t $'\t' -k2,2 > "$cache/tasks"
+    status=$(task_status_get "${branches[id]}")
+
+    if [[ -n "$status_filter" && "$status" != "$status_filter" ]]; then
+        continue
+    fi
+
+    # Keep sorting by the branch, not by the decorated status column.
+    printf '%s\t%s\t%-30s %s\n' "$id" "$(task_status_label "$status" true)" "${branches[id]}" "${descriptions[id]}"
+done | LC_ALL=C sort -t $'\t' -k3,3 > "$cache/tasks"
+
+if [[ ! -s "$cache/tasks" ]]; then
+    printf 'Не найдены задачи со статусом "%s"\n' "$status_filter" >&2
+    exit 1
+fi
 
 selected=$(
-    SHELL="$BASH" fzf --no-multi \
+    SHELL="$BASH" fzf --ansi --no-multi \
         --delimiter=$'\t' --with-nth=2.. \
         --prompt='Task > ' \
-        --preview='cut -f2- -- "$GBT_CACHE_DIR/projects-"{1}' \
+        --preview='cat -- "$GBT_CACHE_DIR/statuses-"{1}' \
         --preview-window='right:40%' < "$cache/tasks"
 )
 

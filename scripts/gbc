@@ -20,16 +20,58 @@ if git show-ref --verify --quiet "$ref"; then
     exit 1
 fi
 
-if git ls-remote --exit-code --refs origin "$ref" > /dev/null; then
-    printf 'Ветка "%s" уже существует в origin\n' "$branch" >&2
+if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
+    echo 'Есть незакоммиченные изменения. Сначала закоммитьте их или уберите в stash.' >&2
     exit 1
-else
-    status=$?
+fi
 
-    # Exit code 2 means Git did not find the remote ref.
-    if (( status != 2 )); then
-        exit "$status"
+remote_refs=$(git ls-remote --symref origin HEAD "$ref" refs/heads/main refs/heads/master)
+base=''
+has_main=false
+has_master=false
+
+while IFS=$'\t' read -r value name; do
+    if [[ "$name" == "$ref" ]]; then
+        printf 'Ветка "%s" уже существует в origin\n' "$branch" >&2
+        exit 1
     fi
+
+    if [[ "$name" == HEAD && "$value" == 'ref: refs/heads/'* ]]; then
+        base=${value#ref: refs/heads/}
+    elif [[ "$name" == refs/heads/main ]]; then
+        has_main=true
+    elif [[ "$name" == refs/heads/master ]]; then
+        has_master=true
+    fi
+done <<< "$remote_refs"
+
+# Fall back only if the remote does not advertise its default branch.
+if [[ -z "$base" ]]; then
+    if $has_main && ! $has_master; then
+        base=main
+    elif $has_master && ! $has_main; then
+        base=master
+    else
+        echo 'Не удалось однозначно определить основную ветку origin' >&2
+        exit 1
+    fi
+fi
+
+printf 'Основная ветка: %s\n' "$base"
+
+if git show-ref --verify --quiet "refs/heads/$base"; then
+    git switch "$base"
+else
+    git fetch origin "refs/heads/$base:refs/remotes/origin/$base"
+    git switch --create "$base" --track "origin/$base"
+fi
+
+git pull --no-rebase --ff-only origin "$base"
+
+# Do not create/push a feature branch containing unpublished base commits.
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]]; then
+    printf 'Локальная ветка "%s" содержит незапушенные коммиты. Создание отменено.\n' "$base" >&2
+    exit 1
 fi
 
 git switch -c "$branch"

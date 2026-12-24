@@ -9,6 +9,10 @@
     source = ./gb;
   };
 
+  home.file.".local/bin/gbc" = {
+    source = ./gbc;
+  };
+
   home.file.".local/bin/gbd" = {
     source = ./gbd;
   };

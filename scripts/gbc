@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if (( $# != 1 )) || [[ -z "$1" ]]; then
+    echo 'Использование: gbc <название ветки>' >&2
+    exit 1
+fi
+
+branch=$1
+ref="refs/heads/$branch"
+root="$HOME/projects"
+
+git check-ref-format --branch "$branch" > /dev/null
+git check-ref-format "$ref"
+current_repo=$(git rev-parse --path-format=absolute --git-common-dir)
+
+if git show-ref --verify --quiet "$ref"; then
+    printf 'Ветка "%s" уже существует локально\n' "$branch" >&2
+    exit 1
+fi
+
+if git ls-remote --exit-code --refs origin "$ref" > /dev/null; then
+    printf 'Ветка "%s" уже существует в origin\n' "$branch" >&2
+    exit 1
+else
+    status=$?
+
+    # Exit code 2 means Git did not find the remote ref.
+    if (( status != 2 )); then
+        exit "$status"
+    fi
+fi
+
+git switch -c "$branch"
+
+description=''
+
+if [[ -d "$root" ]]; then
+    while IFS= read -r -d '' gitdir; do
+        repo=${gitdir%/.git}
+
+        if ! git -C "$repo" show-ref --verify --quiet "$ref"; then
+            continue
+        fi
+
+        if [[ "$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)" == "$current_repo" ]]; then
+            continue
+        fi
+
+        if IFS= read -r -d '' description < <(git -C "$repo" config --null --get "branch.$branch.description") && [[ -n "$description" ]]; then
+            printf 'Описание ветки взято из проекта %s\n' "${repo#"$root"/}"
+            break
+        fi
+
+        description=''
+    done < <(find "$root" -name .git -prune -print0)
+fi
+
+if [[ -n "$description" ]]; then
+    git config --local "branch.$branch.description" "$description"
+else
+    git branch --edit-description "$branch"
+fi
+
+# Only create the remote ref; never overwrite an existing branch.
+git push --set-upstream --force-with-lease="$ref:" origin "$ref:$ref"

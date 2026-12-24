@@ -151,12 +151,43 @@ if (( ${#branches[@]} == 0 )); then
     exit 1
 fi
 
+# The task list already shows the aggregate status. Annotate only missing
+# values (and conflicting values when the task's status is ambiguous).
+write_preview() {
+    local id=$1 status=$2 label value note
+    local width=0 i
+    local -a labels=() notes=()
+
+    while IFS=$'\t' read -r label value; do
+        note=''
+        if [[ "$value" == '<не задан>' || "$status" == conflict ]]; then
+            note=$value
+        fi
+
+        labels+=("$label")
+        notes+=("$note")
+        if (( ${#label} > width )); then
+            width=${#label}
+        fi
+    done < "$cache/statuses-$id"
+
+    for i in "${!labels[@]}"; do
+        if [[ -n "${notes[i]}" ]]; then
+            printf '%s%*s%s\n' "${labels[i]}" "$((width - ${#labels[i]} + 2))" '' "${notes[i]}"
+        else
+            printf '%s\n' "${labels[i]}"
+        fi
+    done > "$cache/preview-$id"
+}
+
 for id in "${!branches[@]}"; do
     status=$(task_status_get "${branches[id]}")
 
     if [[ -n "$status_filter" && "$status" != "$status_filter" ]]; then
         continue
     fi
+
+    write_preview "$id" "$status"
 
     # Keep sorting by the branch, not by the decorated status column.
     printf '%s\t%s\t%-30s %s\n' "$id" "$(task_status_label "$status" true)" "${branches[id]}" "${descriptions[id]}"
@@ -171,7 +202,7 @@ selected=$(
     SHELL="$BASH" fzf --ansi --no-multi \
         --delimiter=$'\t' --with-nth=2.. \
         --prompt='Task > ' \
-        --preview='cat -- "$GBT_CACHE_DIR/statuses-"{1}' \
+        --preview='cat -- "$GBT_CACHE_DIR/preview-"{1}' \
         --preview-window='right:40%' < "$cache/tasks"
 )
 

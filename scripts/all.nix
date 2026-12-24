@@ -25,6 +25,10 @@
     source = ./gbp;
   };
 
+  home.file.".local/bin/gbt" = {
+    source = ./gbt;
+  };
+
   home.file.".local/bin/zip-current" = {
     source = ./zip-current;
   };

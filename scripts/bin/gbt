@@ -4,14 +4,18 @@ set -euo pipefail
 
 root="$HOME/projects"
 print0=false
+select_task=false
 
 if [[ "${1:-}" == --print0 ]]; then
     print0=true
     shift
+elif [[ "${1:-}" == --select-task ]]; then
+    select_task=true
+    shift
 fi
 
 if (( $# )); then
-    echo 'Использование: gbt [--print0]' >&2
+    echo 'Использование: gbt [--print0 | --select-task]' >&2
     exit 2
 fi
 
@@ -80,6 +84,11 @@ while IFS= read -r -d '' gitdir; do
     while IFS= read -r branch; do
         case "$branch" in
             master|tst|dev) continue ;;
+            main|HEAD)
+                if [[ "$select_task" == true ]]; then
+                    continue
+                fi
+                ;;
         esac
 
         id=${task_ids[$branch]-}
@@ -124,6 +133,13 @@ if [[ ! "$id" =~ ^(0|[1-9][0-9]*)$ ]] || (( id >= ${#branches[@]} )); then
 fi
 
 branch=${branches[id]}
+
+# Reuse the task picker without the project picker (gbr).
+if [[ "$select_task" == true ]]; then
+    printf '%s\n' "$branch"
+    exit 0
+fi
+
 mapfile -t choices < "$cache/projects-$id"
 
 if (( ${#choices[@]} == 1 )); then

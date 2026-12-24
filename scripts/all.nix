@@ -9,6 +9,18 @@
     source = ./gb;
   };
 
+  home.file.".local/bin/gbd" = {
+    source = ./gbd;
+  };
+
+  home.file.".local/bin/gbl" = {
+    source = ./gbl;
+  };
+
+  home.file.".local/bin/gbp" = {
+    source = ./gbp;
+  };
+
   home.file.".local/bin/zip-current" = {
     source = ./zip-current;
   };

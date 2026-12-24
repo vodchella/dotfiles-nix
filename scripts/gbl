@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+
+current=$(git branch --show-current) || exit $?
+branches=$(git branch --format='%(refname:short)') || exit $?
+
+if [[ -z "$branches" ]]; then
+    exit 0
+fi
+
+while IFS= read -r branch; do
+    description=$(git config --get "branch.$branch.description")
+
+    if [[ "$branch" == "$current" ]]; then
+        if [[ -t 1 && "${TERM:-dumb}" != dumb ]]; then
+            printf '* \033[32m%-30s\033[0m' "$branch"
+        else
+            printf '* %-30s' "$branch"
+        fi
+    else
+        printf '  %-30s' "$branch"
+    fi
+
+    printf ' %s\n' "$description"
+done <<< "$branches"

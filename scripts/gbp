@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+root="$HOME/projects"
+branch="${1:-}"
+description=''
+projects=()
+
+if [[ -z "$branch" ]]; then
+    branch=$(git branch --show-current 2>/dev/null)
+fi
+
+if [[ -z "$branch" ]]; then
+    echo 'Укажите название ветки' >&2
+    exit 1
+fi
+
+while IFS= read -r -d '' gitdir; do
+    repo=${gitdir%/.git}
+
+    if git -C "$repo" show-ref --verify --quiet "refs/heads/$branch"; then
+        projects+=("${repo#"$root"/}")
+
+        if [[ -z "$description" ]]; then
+            description=$(git -C "$repo" config --get "branch.$branch.description")
+        fi
+    fi
+done < <(find "$root" -name .git -prune -print0)
+
+if [[ -n "$description" ]]; then
+    printf '%s\n\n' "$description"
+fi
+
+if (( ${#projects[@]} )); then
+    printf '%s\n' "${projects[@]}"
+fi

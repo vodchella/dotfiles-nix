@@ -1,6 +1,5 @@
 alias cd.. 'cd ..'
 alias gc 'cd "$DOTFILES_CONFIG_DIR"'
-alias gp 'cd (find ~/projects -mindepth 1 -maxdepth 1 -type d -not -path \'*/.git*\' | fzf)'
 alias hms 'home-manager switch'
 alias gg 'nvim \'+Neogit kind=replace\''
 alias nd 'nix develop --command fish'

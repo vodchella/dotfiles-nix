@@ -15,6 +15,7 @@ Configuration layout
 -------------
 * `configs/home/` mirrors the home directory. Its contents are managed automatically by Home Manager; directories are linked recursively.
 * Add new user configuration files under their intended paths (for example, `configs/home/.config/btop/btop.conf`).
+* Put executable scripts in `scripts/bin/` (`chmod +x`); Home Manager links the entire directory recursively into `~/.local/bin/`.
 * `configs/home/.config/picom.conf` links to `regolith3/picom/config` so both Picom configurations share one source.
 * Program configuration is kept in native formats under `configs/home/`. The package list and plugin installation are in `programs/all.nix`.
 * Fish uses native `config.fish` and `aliases.fish`; shared Home Manager session variables are imported through a generated Fish-compatible script.

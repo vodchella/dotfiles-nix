@@ -232,6 +232,17 @@ if (( $+commands[direnv] )); then
     eval "$(direnv hook zsh)"
 fi
 
+# Fish-like cursor shapes for Vi modes (steady block / steady bar).
+autoload -Uz add-zle-hook-widget
+_zsh_update_cursor() {
+    case ${KEYMAP:-main} in
+        vicmd|visual|viopp) printf '\e[2 q' ;;
+        *)                 printf '\e[6 q' ;;
+    esac
+}
+add-zle-hook-widget line-init _zsh_update_cursor
+add-zle-hook-widget keymap-select _zsh_update_cursor
+
 # Load syntax highlighting last, after all widgets and other integrations.
 typeset -A ZSH_HIGHLIGHT_STYLES
 ZSH_HIGHLIGHT_STYLES[command]='none'

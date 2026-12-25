@@ -7,7 +7,7 @@ in
     ./files.nix
     ./fonts.nix
     ./configs/all.nix
-    ./programs/all.nix
+    ./programs.nix
     ./scripts/all.nix
   ];
 

@@ -49,10 +49,9 @@ Both shells skip automatic tmux startup when already running inside tmux or when
 * Add new user configuration files under the corresponding paths (for example, `configs/home/.config/btop/btop.conf`).
 * Place executable scripts in `scripts/bin/` and make them executable with `chmod +x`. Home Manager links the entire directory recursively into `~/.local/bin/`.
 * `configs/home/.config/picom.conf` is a symbolic link to `regolith3/picom/config`, so both picom configurations share a single source.
-* Program configuration files use their native formats and are stored under `configs/home/`. Packages and plugin installation are defined in `programs/all.nix`.
+* Program configuration files use their native formats and are stored under `configs/home/`. Packages and plugin installation are defined in `programs.nix`.
 * Fish uses native `config.fish` and `aliases.fish` files. Shared Home Manager session variables are imported through a generated Fish-compatible script.
 * Zsh uses `~/.config/zsh/.zshrc`, with `~/.zshenv` setting the `ZDOTDIR` environment variable to keep the configuration under the XDG configuration directory.
-* Ranger remains optional; its inactive configuration is stored in `configs/ranger/`.
 * Other files under `configs/` are not deployed by `configs/all.nix`. They may be used by other modules or installed manually.
 
 ## Resources

@@ -245,7 +245,11 @@ add-zle-hook-widget keymap-select _zsh_update_cursor
 
 # Load syntax highlighting last, after all widgets and other integrations.
 typeset -A ZSH_HIGHLIGHT_STYLES
+# Match Fish's ANSI colors: normal commands, cyan arguments and options.
+ZSH_HIGHLIGHT_STYLES[default]='fg=cyan'
+ZSH_HIGHLIGHT_STYLES[arg0]='none'
 ZSH_HIGHLIGHT_STYLES[command]='none'
+ZSH_HIGHLIGHT_STYLES[hashed-command]='none'
 ZSH_HIGHLIGHT_STYLES[builtin]='none'
 ZSH_HIGHLIGHT_STYLES[alias]='none'
 ZSH_HIGHLIGHT_STYLES[function]='none'
@@ -255,7 +259,10 @@ ZSH_HIGHLIGHT_STYLES[single-quoted-argument]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[double-quoted-argument]='fg=yellow'
 ZSH_HIGHLIGHT_STYLES[redirection]='fg=cyan,bold'
 ZSH_HIGHLIGHT_STYLES[commandseparator]='fg=green'
-ZSH_HIGHLIGHT_STYLES[path]='underline'
+ZSH_HIGHLIGHT_STYLES[single-hyphen-option]='fg=cyan'
+ZSH_HIGHLIGHT_STYLES[double-hyphen-option]='fg=cyan'
+ZSH_HIGHLIGHT_STYLES[path]='fg=cyan,underline'
+ZSH_HIGHLIGHT_STYLES[path_prefix]='fg=cyan,underline'
 for _zsh_share in "$HOME/.nix-profile/share" /run/current-system/sw/share "$_zsh_data_home" /usr/local/share /usr/share; do
     if [[ -r "$_zsh_share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh" ]]; then
         source "$_zsh_share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh"

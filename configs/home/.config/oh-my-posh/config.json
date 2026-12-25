@@ -81,6 +81,18 @@
       "newline": true,
       "segments": [
         {
+          "foreground": "#a89984",
+          "foreground_templates": [
+            "{{ if eq .Mode \"insert\" }}#83a598{{ end }}",
+            "{{ if or (eq .Mode \"normal\") (eq .Mode \"viopp\") }}#b8bb26{{ end }}",
+            "{{ if eq .Mode \"visual\" }}#d3869b{{ end }}",
+            "{{ if eq .Mode \"replace\" }}#fb4934{{ end }}"
+          ],
+          "style": "plain",
+          "template": "[{{ if eq .Mode \"insert\" }}i{{ else if or (eq .Mode \"normal\") (eq .Mode \"viopp\") }}n{{ else if eq .Mode \"visual\" }}v{{ else if eq .Mode \"replace\" }}r{{ else }}?{{ end }}] ",
+          "type": "vimode"
+        },
+        {
           "foreground": "#fb4934",
           "style": "plain",
           "template": "!",

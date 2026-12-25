@@ -35,6 +35,9 @@ in
     xkblayout-state
     yazi
     zoxide
+    zsh
+    zsh-autosuggestions
+    zsh-syntax-highlighting
   ];
 
   programs = {
